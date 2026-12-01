@@ -1,4 +1,9 @@
 {
   "about": "Index of files in ClaudeRepo. Claude reads this first.",
-  "files": []
+  "files": [
+    {
+      "path": "CS/cs1.6/maps/de_claudestar/",
+      "note": "de_claudestar CS 1.6 map: .bsp, .map source, claude_star.wad textures, compile.bat"
+    }
+  ]
 }
