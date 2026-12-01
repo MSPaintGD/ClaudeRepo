@@ -8,6 +8,18 @@
     {
       "path": "3D-Prints/stl/butter_baton/",
       "note": "Butter / whipped cream baton maker kit: stand, one-piece and split plunger lids, spin churner, old up-down churner, source_scripts (python)"
+    },
+    {
+      "path": "Projects/Web/apps/Shark/",
+      "note": "Shark web thing (copy of MSPaintGD/Shark)"
+    },
+    {
+      "path": "Projects/Web/apps/Raw-AI/",
+      "note": "Raw AI web thing (copy of MSPaintGD/Raw-AI)"
+    },
+    {
+      "path": "Projects/Web/sites/FontaineGames/",
+      "note": "Fontaine Games site (copy of MSPaintGD/FontaineGames, ~1.3GB: fnaf, gems, roms, covers, index.html)"
     }
   ]
 }

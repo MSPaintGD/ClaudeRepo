@@ -1,0 +1,617 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Raw AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#fff;--text:#111;--mute:#777;--line:#ccc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--text:#eee;--mute:#999;--line:#444;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111;--text:#eee;--mute:#999;--line:#444;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:680px;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:16px;margin:28px 0 6px}
+.s{color:var(--mute);font-size:14px;margin:4px 0 8px}
+input,select{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);padding:8px}
+button[hidden]{display:none}
+#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+#gal canvas{margin-top:0;cursor:pointer;image-rendering:auto}
+button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--text);padding:7px 14px;cursor:pointer;margin:8px 8px 0 0}
+canvas{display:block;width:100%;border:1px solid var(--line);margin-top:10px;image-rendering:pixelated}
+#img,#vid{aspect-ratio:1}
+.pair{display:flex;gap:8px;align-items:flex-start}
+.pair>div{flex:1;min-width:0}
+.sel2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 8px}
+#img{image-rendering:pixelated}
+#vid{image-rendering:pixelated}
+select{margin-top:8px}
+.tabs{display:flex;margin:16px 0 4px}
+.tabs button{flex:1;margin:0;border-radius:0}
+.tabs button+button{border-left:0}
+.tabs .on{background:var(--text);color:var(--bg)}
+#wav{height:90px}
+</style>
+<h1>Raw AI</h1>
+<p class="s">No training and no knowledge. Each one is a randomly wired neural network that does whatever its numbers make it do.</p>
+
+<div class="tabs"><button id="tab1" class="on">Image</button><button id="tab2">Audio</button><button id="tab3">Video</button></div>
+<div id="p1">
+<select id="imode"><option value="raw">Pure raw</option><option value="trained">Ask my trained brain</option><option value="learn">Train a brain on an image</option></select>
+<div id="rawbox">
+<input id="ip" placeholder="Ask for something, e.g. a monkey (it won’t know what that is)">
+<div id="tctl" class="sel2" hidden>
+<select id="iwild"><option value="0">Variation: none (exact copy)</option><option value="0.1">Variation: gentle (very close)</option><option value="0.25" selected>Variation: medium (similar)</option><option value="0.5">Variation: wild (loosely similar)</option><option value="1">Variation: chaos (barely related)</option></select>
+<select id="iosz"><option value="auto">Size: same as the training picture</option><option value="256">Size: 256 px (longest side)</option><option value="512">Size: 512 px</option><option value="1024">Size: 1024 px</option><option value="2048">Size: 2048 px (slow)</option></select>
+</div>
+<select id="isz"><option value="128">Make similar: quick (learns at 128 px, about 15 s)</option><option value="256" selected>Make similar: normal (256 px, about 30 s)</option><option value="512">Make similar: detailed (512 px, about 1 min)</option></select>
+<button id="id">Dream</button><button id="im">Mutate</button><button id="iup">Upload an image to make similar</button><button id="ithis">Make similar to this image</button><button id="igal" hidden>Make 4 more</button><button id="idl">Download</button><button id="ix">Export brain</button><button id="ii">Import brain</button><button id="isx" hidden>Stop drawing</button>
+<input type="file" id="ifile2" accept="image/*" hidden>
+<canvas id="img" width="256" height="256"></canvas>
+<div id="gal" hidden></div>
+<p class="s" id="istat"></p>
+</div>
+<div id="learnbox" hidden>
+<div class="sel2">
+<select id="lmax"><option value="0" selected>Picture size: original (up to 4096 px)</option><option value="2048">Picture size: 2048 px</option><option value="1024">Picture size: 1024 px</option><option value="512">Picture size: 512 px</option><option value="256">Picture size: 256 px</option><option value="128">Picture size: 128 px</option><option value="64">Picture size: 64 px</option></select>
+<select id="lbrain"><option value="auto" selected>Brain: automatic size</option><option value="48">Brain: small (48 wide)</option><option value="96">Brain: medium (96 wide)</option><option value="160">Brain: large (160 wide)</option></select>
+</div>
+<select id="ldur"><option value="15">Train for 15 seconds</option><option value="30" selected>Train for 30 seconds</option><option value="60">Train for 1 minute</option><option value="120">Train for 2 minutes</option><option value="300">Train for 5 minutes</option><option value="0">Train until I stop</option></select>
+<button id="ltrain">Train</button><button id="lreset">Reset brain</button><button id="lpick">Use my own image</button><button id="lask">Ask this brain</button><button id="ldl">Download at original size</button><button id="lx">Export brain</button><button id="li">Import brain</button>
+<input type="file" id="lfile" accept="image/*" hidden>
+<p class="s" id="lstat">The brain is empty. Press Train and watch it learn.</p>
+<div class="pair"><div><canvas id="lt" width="48" height="60"></canvas><p class="s">Target</p></div><div><canvas id="lc" width="48" height="60"></canvas><p class="s">The brain</p></div></div>
+<p class="s" id="linfo"></p>
+</div>
+</div>
+<div id="p2" hidden>
+<select id="astyle"><option value="raw">Raw</option><option value="calm">Calm</option><option value="bright">Bright</option><option value="dark">Dark</option><option value="glitchy">Glitchy</option></select>
+<input id="ap" placeholder="Ask for a sound (it won’t know what that is either)">
+<button id="ad">Dream</button><button id="am">Mutate</button><button id="as">Stop</button><button id="adl">Download</button><button id="ax">Export brain</button><button id="ai">Import brain</button>
+<canvas id="wav" width="600" height="90"></canvas>
+</div>
+<div id="p3" hidden>
+<input id="vp" placeholder="Ask for a video (it won’t understand that either)">
+<button id="vd">Dream</button><button id="vm">Mutate</button><button id="vpl">Pause</button><button id="vdl">Download</button><button id="vx">Export brain</button><button id="vi">Import brain</button>
+<canvas id="vid" width="64" height="64"></canvas>
+</div>
+<p class="s" id="note"></p>
+<input type="file" id="imp" accept=".json,application/json" hidden>
+<p class="s">Same words give the same result. Mutate nudges the numbers a little. Audio starts when you press a button. Brains save as .json files you can import later. Audio downloads as a zipped .wav. A trained brain only knows the one picture it saw: asking it for something, or using Make similar, gives variations of that picture: the colours and shapes carry over but the layout shifts. Make similar works on any picture you upload, including ones made here.</p>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2832*r())}
+function seedFor(t){return t.trim()?rng(hash(t.trim().toLowerCase())):Math.random}
+function makeNet(sizes,r,s0,s1){
+ const L=[];
+ for(let i=0;i<sizes.length-1;i++){
+  const n=sizes[i],m=sizes[i+1],w=new Float32Array(n*m),b=new Float32Array(m),sc=(i===0?s0:s1)/Math.sqrt(n);
+  for(let k=0;k<w.length;k++)w[k]=gauss(r)*sc;
+  for(let k=0;k<m;k++)b[k]=gauss(r)*0.5;
+  L.push({n:n,m:m,w:w,b:b})
+ }
+ return L
+}
+function mutate(net,amt){for(const L of net){for(let k=0;k<L.w.length;k++)L.w[k]+=gauss(Math.random)*amt/Math.sqrt(L.n);for(let k=0;k<L.m;k++)L.b[k]+=gauss(Math.random)*amt*0.3}}
+function act(s,j){const k=j%3;return k===0?Math.sin(s):k===1?Math.tanh(s):Math.exp(-s*s)*2-1}
+function run(net,x){
+ let a=x;
+ for(let l=0;l<net.length;l++){
+  const L=net[l],o=new Float32Array(L.m),last=l===net.length-1;
+  for(let j=0;j<L.m;j++){let s=L.b[j];const off=j*L.n;for(let i=0;i<L.n;i++)s+=L.w[off+i]*a[i];o[j]=last?s:act(s,j)}
+  a=o
+ }
+ return a
+}
+
+/* plain networks: tanh units only, no hand-made patterns, no clocks. Each output is made from what the network already made. */
+const tanh=Math.tanh;
+function seedNum(s){return s.trim()?hash(s.trim().toLowerCase()):(Math.random()*4294967296)>>>0}
+function lay(L,a,o){for(let j=0;j<L.m;j++){let s=L.b[j];const off=j*L.n;for(let i=0;i<L.n;i++)s+=L.w[off+i]*a[i];o[j]=tanh(s)}}
+
+/* image: pixels are made one after another; each pixel looks at 6 pixels already made, plus noise */
+let imgNet,imgSeed=1;
+const IW=256,NB=[[-1,0],[-2,0],[-1,-1],[0,-1],[1,-1],[0,-2]];
+function drawImg(){
+ setImgView(IW,IW,true);
+ const g=$('img').getContext('2d'),im=g.createImageData(IW,IW),r=rng(imgSeed+1),px=new Float32Array(IW*IW*3),inp=new Float32Array(21),h1=new Float32Array(16),h2=new Float32Array(16),A=imgNet[0],B=imgNet[1],C=imgNet[2];
+ for(let y=0;y<IW;y++)for(let x=0;x<IW;x++){
+  let k=0;
+  for(const d of NB){const xx=x+d[0],yy=y+d[1],ok=xx>=0&&xx<IW&&yy>=0,q=(yy*IW+xx)*3;for(let c=0;c<3;c++)inp[k++]=ok?px[q+c]:0}
+  for(let c=0;c<3;c++)inp[k++]=gauss(r);
+  lay(A,inp,h1);lay(B,h1,h2);
+  const p=(y*IW+x)*3,d=(y*IW+x)*4;
+  for(let c=0;c<3;c++){let s=C.b[c];for(let j=0;j<16;j++)s+=C.w[c*16+j]*h2[j];px[p+c]=tanh(s);im.data[d+c]=(px[p+c]+1)*127.5}
+  im.data[d+3]=255
+ }
+ g.putImageData(im,0,0)
+}
+function dreamImg(){imgSeed=seedNum($('ip').value);imgNet=makeNet([21,16,16,3],rng(imgSeed),1.8,1.6);drawImg()}
+const trainedMode=()=>$('imode').value==='trained';
+$('id').onclick=()=>trainedMode()?askTrained():dreamImg();
+$('im').onclick=()=>{if(trainedMode())return mutTrained();mutate(imgNet,0.2);drawImg()};
+
+/* audio: samples are made one after another; each sample looks at 16 samples already made, plus noise */
+const styles={
+ raw:{s0:2,s1:1.5,st:1,lp:1,hp:0,q:0,nz:0.3},
+ calm:{s0:1,s1:1,st:8,lp:0.1,hp:0,q:0,nz:0.1},
+ bright:{s0:2.5,s1:1.5,st:1,lp:0.05,hp:1,q:0,nz:0.3},
+ dark:{s0:1.5,s1:1.2,st:12,lp:0.03,hp:0,q:0,nz:0.2},
+ glitchy:{s0:4,s1:2.5,st:3,lp:1,hp:0,q:5,nz:0.5}
+};
+const SR=22050,LEN=SR*4;
+let audNet,audSeed=1,ac,src,wave;
+function render(){
+ wave=new Float32Array(LEN);
+ const st=styles[$('astyle').value],r=rng(audSeed+1),h=new Float32Array(LEN),inp=new Float32Array(17),h1=new Float32Array(16),h2=new Float32Array(16),A=audNet[0],B=audNet[1],C=audNet[2];
+ let y=0;
+ for(let i=0;i<LEN;i++){
+  for(let k=1;k<=16;k++){const q=i-st.st*k;inp[k-1]=q>=0?h[q]:0}
+  inp[16]=gauss(r);
+  lay(A,inp,h1);lay(B,h1,h2);
+  let s=C.b[0];for(let j=0;j<16;j++)s+=C.w[j]*h2[j];
+  const v=tanh(s+st.nz*gauss(r));h[i]=v;
+  y+=st.lp*(v-y);let o=st.hp?v-y:y;if(st.q)o=Math.round(o*st.q)/st.q;
+  wave[i]=o*Math.min(1,i/2000,(LEN-i)/4000)
+ }
+ let mean=0;for(let i=0;i<LEN;i++)mean+=wave[i];mean/=LEN;
+ let pk=0;for(let i=0;i<LEN;i++){wave[i]-=mean;pk=Math.max(pk,Math.abs(wave[i]))}
+ if(pk>0.001)for(let i=0;i<LEN;i++)wave[i]*=0.9/pk;
+ const cv=$('wav'),g=cv.getContext('2d'),w=cv.width,hh=cv.height,tx=getComputedStyle(document.documentElement).getPropertyValue('--text');
+ g.clearRect(0,0,w,hh);g.fillStyle=tx;
+ for(let x=0;x<w;x++){
+  let mn=1,mx=-1;const a=Math.floor(x/w*LEN),b=Math.floor((x+1)/w*LEN);
+  for(let i=a;i<b;i+=8){const v=wave[i];if(v<mn)mn=v;if(v>mx)mx=v}
+  g.fillRect(x,hh/2-mx*hh/2,1,Math.max(1,(mx-mn)*hh/2))
+ }
+ play()
+}
+function stop(){if(src){try{src.stop()}catch(e){}src=null}}
+function play(){
+ stop();ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ if(ac.state==='suspended')ac.resume();
+ const buf=ac.createBuffer(1,LEN,SR);buf.copyToChannel(wave,0);
+ src=ac.createBufferSource();src.buffer=buf;
+ const gn=ac.createGain();gn.gain.value=0.3;src.connect(gn);gn.connect(ac.destination);src.start()
+}
+function dreamAud(){
+ audSeed=seedNum($('ap').value);
+ const st=styles[$('astyle').value];
+ audNet=makeNet([17,16,16,1],rng(audSeed),st.s0,st.s1);render()
+}
+$('ad').onclick=dreamAud;
+$('am').onclick=()=>{if(!audNet)return dreamAud();mutate(audNet,0.3);render()};
+$('as').onclick=stop;
+
+/* saving and loading */
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+const note=s=>{$('note').textContent=s};
+async function save(name,data){
+ if(!dl)return note('Saving files is not available in this view.');
+ try{await dl.save({filename:name,data:data});note('Saved '+name)}
+ catch(e){note(e&&e.code==='declined'?'Cancelled.':'Could not save ('+((e&&e.code)||'error')+').')}
+}
+function crc(u){let c,t=crc.t;if(!t){t=crc.t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}}c=-1;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^c>>>8;return(c^-1)>>>0}
+function zip(name,u){
+ const nb=new TextEncoder().encode(name),c=crc(u),L=30+nb.length,out=new Uint8Array(L+u.length+46+nb.length+22),v=new DataView(out.buffer);
+ v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,0x21,true);v.setUint32(14,c,true);v.setUint32(18,u.length,true);v.setUint32(22,u.length,true);v.setUint16(26,nb.length,true);out.set(nb,30);out.set(u,L);
+ const o=L+u.length;
+ v.setUint32(o,0x02014b50,true);v.setUint16(o+4,20,true);v.setUint16(o+6,20,true);v.setUint16(o+14,0x21,true);v.setUint32(o+16,c,true);v.setUint32(o+20,u.length,true);v.setUint32(o+24,u.length,true);v.setUint16(o+28,nb.length,true);out.set(nb,o+46);
+ const e=o+46+nb.length;
+ v.setUint32(e,0x06054b50,true);v.setUint16(e+8,1,true);v.setUint16(e+10,1,true);v.setUint32(e+12,46+nb.length,true);v.setUint32(e+16,o,true);
+ return out
+}
+function wav(){
+ const n=wave.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),s=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};
+ s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,wave[i]*0.8))*32767,true);
+ return new Uint8Array(b)
+}
+$('idl').onclick=async()=>{
+ const bl=await new Promise(r=>$('img').toBlob(r,'image/png'));
+ if(!bl)return note('Could not make the image.');
+ save(trainedMode()?'trained-image.png':'raw-image.png',bl)
+};
+$('adl').onclick=()=>{if(!wave)return note('Make a sound first.');save('raw-audio.zip',zip('raw-audio.wav',wav()))};
+const r4=a=>Array.from(a,x=>Math.round(x*1e4)/1e4);
+const pack=n=>n.map(L=>({n:L.n,m:L.m,w:r4(L.w),b:r4(L.b)}));
+const unpack=n=>n.map(L=>({n:L.n,m:L.m,w:Float32Array.from(L.w),b:Float32Array.from(L.b)}));
+$('ix').onclick=()=>trainedMode()?exportLearned():save('raw-image-brain.json',JSON.stringify({type:'image',seed:imgSeed,net:pack(imgNet)}));
+$('ax').onclick=()=>{if(!audNet)return note('Make a sound first.');save('raw-audio-brain.json',JSON.stringify({type:'audio',style:$('astyle').value,seed:audSeed,net:pack(audNet)}))};
+$('ii').onclick=$('ai').onclick=$('vi').onclick=()=>$('imp').click();
+$('imp').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const j=JSON.parse(await f.text()),net=unpack(j.net);
+  if(j.type==='image'&&net[0].n===21&&net[net.length-1].m===3){imgNet=net;imgSeed=j.seed>>>0;drawImg()}
+  else if(j.type==='audio'&&net[0].n===17&&net[net.length-1].m===1){audNet=net;audSeed=j.seed>>>0;if(styles[j.style])$('astyle').value=j.style;render()}
+  else if(j.type==='video'&&net[0].n===VIN&&net[net.length-1].m===CH){vNet=net;vseed(Math.random);vstart()}
+  else if(j.type==='learned')importLearned(j,net);
+  else throw 0;
+  if(j.type!=='learned')note('Brain loaded.')
+ }catch(x){note('That is not a brain file.')}
+};
+
+let vNet,vOn=true,vRaf=0,vLast=0,vim=null,vS,vT2;
+const VN=64,CH=4,VH=12,VIN=9*CH,vin=new Float32Array(VIN),va=new Float32Array(VH);
+function vseed(r){vS=new Float32Array(VN*VN*CH);vT2=new Float32Array(VN*VN*CH);for(let i=0;i<vS.length;i++)vS[i]=gauss(r)*0.5}
+function vframe(ts){
+ vRaf=0;if($('p3').hidden)return;
+ const L0=vNet[0],L1=vNet[1],g=$('vid').getContext('2d');vim=vim||g.createImageData(VN,VN);
+ if(vOn){
+  for(let y=0;y<VN;y++)for(let x=0;x<VN;x++){
+   let k=0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const q=(((y+dy+VN)%VN)*VN+((x+dx+VN)%VN))*CH;for(let c=0;c<CH;c++)vin[k++]=vS[q+c]}
+   for(let j=0;j<VH;j++){let s=L0.b[j];const off=j*VIN;for(let i=0;i<VIN;i++)s+=L0.w[off+i]*vin[i];va[j]=act(s,j)}
+   const p=(y*VN+x)*CH;
+   for(let c=0;c<CH;c++){let s=L1.b[c];const off=c*VH;for(let j=0;j<VH;j++)s+=L1.w[off+j]*va[j];vT2[p+c]=Math.max(-1,Math.min(1,vS[p+c]*0.9+0.3*Math.tanh(s)+0.01*gauss(Math.random)))}
+  }
+  const t=vS;vS=vT2;vT2=t
+ }
+ for(let i=0;i<VN*VN;i++){for(let c=0;c<3;c++)vim.data[i*4+c]=(vS[i*CH+c]+1)*127.5;vim.data[i*4+3]=255}
+ g.putImageData(vim,0,0);
+ if(vOn)vstart()
+}
+function vstart(){if(!vRaf&&!$('p3').hidden)vRaf=requestAnimationFrame(vframe)}
+function dreamVid(){const r=seedFor($('vp').value);vNet=makeNet([VIN,VH,CH],r,2,2);vseed(r);vstart()}
+$('vd').onclick=dreamVid;
+$('vm').onclick=()=>{mutate(vNet,0.35);vstart()};
+$('vpl').onclick=()=>{vOn=!vOn;$('vpl').textContent=vOn?'Pause':'Play';if(vOn){vLast=0;vstart()}};
+$('vx').onclick=()=>save('raw-video-brain.json',JSON.stringify({type:'video',net:pack(vNet)}));
+$('vdl').onclick=()=>{
+ const cv=$('vid'),mt=window.MediaRecorder&&['video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+ if(!mt||!cv.captureStream)return note('Recording video is not supported here.');
+ const ch=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:mt});
+ rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+ rec.onstop=()=>save('raw-video.'+(mt==='video/webm'?'webm':'mp4'),new Blob(ch,{type:mt}));
+ if(!vOn){vOn=true;$('vpl').textContent='Pause';vLast=0}
+ vstart();note('Recording 4 seconds…');rec.start();setTimeout(()=>rec.stop(),4000)
+};
+function tab(n){for(const i of [1,2,3]){$('p'+i).hidden=i!==n;$('tab'+i).className=i===n?'on':''}if(n!==2)stop();if(n===1)lgo();if(n===3){if(!vNet)dreamVid();vLast=0;vstart()}}
+$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);$('tab3').onclick=()=>tab(3);
+/* learn mode: a position-to-colour network that starts empty and is trained on one picture while you watch.
+   It only ever sees coordinates, so the picture can be any size, up to 4096 px on its longest side. */
+const TG="paKZ9fDR+O7O8+nN3M653tC3qZqHz8q219rMmcDelsv4l8vxlsv1lc76lsv2l8n0mMn0mMn1mcv1mcv2mcz2mc/3lcTpuba21dTQsrGoj4h6d29fdm5hcmlhYVhPXVRMXFNKYFdMYVpNW1VHYlxOYltOal9ScWZXeGxce21ee3BfgHRkhXdoiHhpjXtskX9vr6mi+PLQ+O/P4di/5de559a89OPEy7yi0Mex4N/PpMfhktP/nszwnbvWms/3mtH8m9D8m9D7nNH+ndH9mdH9mdX/lMfyv8DCr6yla2ZbYVtMV1BDVU9BYlhNYlhPXlZIXVZHX1ZIYlZGX1NDa2BQcWVVfGxcgnJhiHdniHZni3trj39vlIJzmIV3moh4m4t5vbmuzciu19C349nB4tS1/OvL+eTE++bGz76hyr6j5t3Frc7hnrvTqZ+ao8Han9b/nc75ntT/m83vnM30o9H0pM7npdfvmp+TaVo+hXhOgHFPcmdKZlxEWVBFYldNYltMXldGYlRDbVtLallJeGdYh3ZniXlpjn1tkoFwlYR0mId3mol5m4p6nI99oJGBoJCB2NLA39rB2dW16uLA/+zN/unHy7eh2cap//PQ5NCyxbae4Nq+xMa5oqGgkJ+eiq2wpNH+n8TTmbu+pdP7qdTvs8S0s7qiu8WriYJrjXtJnYhOnolOhnZLYFlLZ15NbWFOcmRSgXBgh3huh393kYyKkIZ/lINymId3mol5nY19oI9/oZCAoZGBoZSDopSEoZGB5N/H4d3D9PLW7uu77+O5/+rM4s6x4M6s/OrG//HP9N+7xbaZ4te7rbSfcIJriJ+do8G+mKqHp9Lsp9j/ptb9pNL0ptT2r8fTrbq2hXVWcGJQcWZadWZWeGtbgXhnjYR4ko2Dm5mWnpygoKGnoaKphoB7mIh3m4t7oJCAoZGCpZWFoZSEoZaGpJiJppmKo5aH5eHG+vXW//zf+vXW4eCo7OKx9uDBqKCSp6WavLGa+OjC/uzLxLeZi5dvfItncHt0cnpjpsjOqdn/ptP1p9T6rtz/ptT5oK6mlpeEr7CfinlbiXxzjYN+e3hxhIJ/f4B/hIaFiYmKiImLdXZ4ZGRmYF9eenBimo59kYV1nZCAmoyAo5iKo5qLpZyNp56PpJuM/vXT/vjY/PbW/fjX6unCz9eT1M6eqqmrcnN1aGdjqaWcj4iAl5OMcHNoi42CZGRfdXV2fo6feYSPfIWMkJ2nnb3YhI2blZ2ljpSZeICKdnVzioiIeXp8uru7iIiIl5eXpKOkb29ve3t7dHR0k5OTn5+fgoB9aWReiYeCcnFtg39+h354qqCVpJuQpp2So5uP+/DN/PbW+/XV/fbV2tu0q7mGorFwsrOtcXJzmJiXhYaEq6ythoeGkJCPeHlzq6uqjY2Nk5KRlZGQpKCej4yIh5eloaSmmJWUkpOUo6GepqalkpKSb29unJycnJycm5ubnJycjY2NgYGBkpKShYWFjY2NhoaHtra3j4+RnJ2fnp2cj4d+qqCYpZyUp56UpZ2S//bT//va//rb/vfX8e3Cvs2JkqhffX94WWRYcnVyjo2MhYWCWltTbGxqnJyakpOSZGFbmJWVhYyVioyOenp7la29fYOJcXR4cHd7cXJygoKBdXV1cG9vaWlpgICAe3t7ZWVlf39/i4uLbm5thoaGYWFhWFhYfH17goKBYWJjgH14o5uRp56YqJ+Vp5+Wp6GZ6+XAz9Oq3d629vDO9fDK4N6pvsuCdY1Ha4BZVGBQW2dVfohjVFwwZmhgfn+Asqya5t6+wrGXuLm1tszXu8/gxN/2qsPbrMffsc/orcHUlpCNko+QhIWGbm5uaWlpbG1ud3h6dXZ4fn5/k5OUhYWGamlqX1xVe3duhoF8ioaAkIqFpJyVp56XqaCYqKGaqKKd19m2hJV+d4lio7F60dOn6uO/5uSrqL5rXXRHV2hIXW9PbHpPbHY8SFMqZWpD//HK//zb/vLO5NOtxL+uzODz0u3/0e//yun/vdrzhpWfa2lohIOHg4SHhYaHiIiJgIGDg4SGi4yOjY2QlpaYmJiagYGBbGhgkouCmZGKoJiQpJyWpJyVqJ+XqqGaqqKbqaKc//jV+vXUpqyJcoZQm65jrLV+vL2OprNwXnI/SVk2TF04WmhDXmg4PEshnJ5t//3a0cum4tu3/O3N+eG5urOjipmlb3yCanF7TVNVNjczPD49RkdIXl9jdnh9gYSJfH2AgYKCf4GEgYGFjo6Pk5OTg4ODXV1XiYN7l46HnZSNoZmRpJuUpp6XqqGaqqKcqaKc+u/M/fLQ/ffVpKaDbXxKhJFaanNIg4xbYm49P0woQE4pT141U2AyPkod1NKhwsOgysml//vZubSUjY17TEtFLjAqLi4pNjcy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";
+const PH_RAW=$('ip').placeholder;
+let LW=48,LH=60,LN=LW*LH,tgt=null,tcv=null,lsrc=null,lsw=48,lsh=60;
+let bW=48,bH=60,bK=5,bD=48,LF=22,bFR=null,bAMP=null;
+let LNet=null,LM,LV,LG,lstep=0,astep=0,lrun=false,lt0=0,lraf=0,lastDraw=0,drawGap=250,lloss=0,llossN=0,lPW=48,lPH=60,gen=null;
+let fbuf,lh1,lh2,ld1,ld2;const lo=new Float32Array(3);
+const rtk={};
+let simBusy=false,simStop=false,galGen=[];
+
+function kFor(w,h){return Math.max(4,Math.min(10,Math.round(Math.log2(Math.max(w,h)))-1))}
+function dFor(){const v=$('lbrain').value;if(v!=='auto')return +v;const m=Math.max(LW,LH);return m<=128?48:m<=512?96:128}
+function setFreq(){
+ bFR=new Float32Array(bK);bAMP=new Float32Array(bK);
+ for(let k=0;k<bK;k++){bFR[k]=Math.PI*Math.pow(2,k);bAMP[k]=k<5?1:Math.pow(0.88,k-4)}
+ LF=2+4*bK
+}
+function lalloc(){fbuf=new Float32Array(LF);lh1=new Float32Array(bD);lh2=new Float32Array(bD);ld1=new Float32Array(bD);ld2=new Float32Array(bD)}
+function cloneNet(n){return n.map(L=>({n:L.n,m:L.m,w:Float32Array.from(L.w),b:Float32Array.from(L.b)}))}
+function zeros(n){return n.map(L=>({w:new Float32Array(L.w.length),b:new Float32Array(L.b.length)}))}
+
+/* forward pass for one coordinate: sine/cosine features at doubling frequencies, then two tanh layers */
+function bfwd(net,fr,am,K,nx,ny,f,h1,h2,o){
+ f[0]=nx;f[1]=ny;
+ for(let k=0;k<K;k++){const sx=fr[k]*nx,sy=fr[k]*ny,a=am[k],q=2+4*k;f[q]=a*Math.sin(sx);f[q+1]=a*Math.cos(sx);f[q+2]=a*Math.sin(sy);f[q+3]=a*Math.cos(sy)}
+ const A=net[0],B=net[1],C=net[2],F=A.n,D=A.m;
+ for(let j=0;j<D;j++){let s=A.b[j];const q=j*F;for(let i=0;i<F;i++)s+=A.w[q+i]*f[i];h1[j]=tanh(s)}
+ for(let j=0;j<D;j++){let s=B.b[j];const q=j*D;for(let i=0;i<D;i++)s+=B.w[q+i]*h1[i];h2[j]=tanh(s)}
+ for(let c=0;c<3;c++){let s=C.b[c];const q=c*D;for(let i=0;i<D;i++)s+=C.w[q+i]*h2[i];o[c]=s}
+}
+function ltr(Bt){
+ for(const g of LG){g.w.fill(0);g.b.fill(0)}
+ const Bn=LNet[1],C=LNet[2],F=LF,D=bD,g0=LG[0],g1=LG[1],g2=LG[2];
+ let loss=0;
+ for(let n=0;n<Bt;n++){
+  const p=Math.floor(Math.random()*LN),px=p%LW,py=(p-px)/LW,nx=(px+0.5)/LW*2-1,ny=(py+0.5)/LH*2-1;
+  bfwd(LNet,bFR,bAMP,bK,nx,ny,fbuf,lh1,lh2,lo);
+  ld1.fill(0);ld2.fill(0);
+  for(let c=0;c<3;c++){const e=lo[c]-(tgt[p*4+c]/127.5-1);loss+=e*e;const g=2*e/3;g2.b[c]+=g;const q=c*D;for(let i=0;i<D;i++){g2.w[q+i]+=g*lh2[i];ld2[i]+=g*C.w[q+i]}}
+  for(let j=0;j<D;j++){const dz=ld2[j]*(1-lh2[j]*lh2[j]);g1.b[j]+=dz;const q=j*D;for(let i=0;i<D;i++){g1.w[q+i]+=dz*lh1[i];ld1[i]+=dz*Bn.w[q+i]}}
+  for(let j=0;j<D;j++){const dz=ld1[j]*(1-lh1[j]*lh1[j]);g0.b[j]+=dz;const q=j*F;for(let i=0;i<F;i++)g0.w[q+i]+=dz*fbuf[i]}
+ }
+ lstep++;astep++;
+ const lr0=bD<=64?0.01:bD<=112?0.006:0.004,lr=lr0*(0.25+0.75*Math.exp(-lstep/4000)),b1=.9,b2=.999,c1=1-Math.pow(b1,astep),c2=1-Math.pow(b2,astep);
+ for(let l=0;l<3;l++)for(const k of ['w','b']){const pp=LNet[l][k],g=LG[l][k],m=LM[l][k],v=LV[l][k];for(let i=0;i<pp.length;i++){const gi=g[i]/Bt;m[i]=b1*m[i]+(1-b1)*gi;v[i]=b2*v[i]+(1-b2)*gi*gi;pp[i]-=lr*(m[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8)}}
+ lloss+=loss/(Bt*3);llossN++
+}
+
+/* draws a brain at any size in small time slices so the page stays responsive; resolves false if replaced or stopped */
+function renderBrain(net,K,D,W,H,xf,cv,onprog){
+ const id=cv.id||'x',tok=rtk[id]=(rtk[id]||0)+1;
+ return new Promise(res=>{
+  const fr=new Float32Array(K),am=new Float32Array(K);
+  for(let k=0;k<K;k++){fr[k]=Math.PI*Math.pow(2,k);am[k]=k<5?1:Math.pow(0.88,k-4)}
+  const f=new Float32Array(2+4*K),h1=new Float32Array(D),h2=new Float32Array(D),o=new Float32Array(3);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const g=cv.getContext('2d'),im=g.createImageData(W,H),dat=im.data;
+  let y=0;
+  const step=()=>{
+   if(rtk[id]!==tok)return res(false);
+   const t=performance.now(),y0=y;
+   while(y<H&&performance.now()-t<14){
+    const ny0=(y+0.5)/H*2-1;
+    for(let x=0;x<W;x++){
+     let nx=(x+0.5)/W*2-1,ny=ny0;
+     if(xf){const a=nx,b=ny;nx=xf.a*a+xf.b*b+xf.tx;ny=xf.c*a+xf.d*b+xf.ty}
+     bfwd(net,fr,am,K,nx,ny,f,h1,h2,o);
+     const d=(y*W+x)*4;
+     dat[d]=(o[0]+1)*127.5;dat[d+1]=(o[1]+1)*127.5;dat[d+2]=(o[2]+1)*127.5;dat[d+3]=255
+    }
+    y++
+   }
+   g.putImageData(im,0,0,0,y0,W,y-y0);
+   if(onprog)onprog(y/H);
+   if(y>=H)return res(true);
+   setTimeout(step,0)
+  };
+  step()
+ })
+}
+function resizeKeep(cv,w,h){
+ if(cv.width===w&&cv.height===h)return;
+ const t=document.createElement('canvas');t.width=cv.width;t.height=cv.height;t.getContext('2d').drawImage(cv,0,0);
+ cv.width=w;cv.height=h;const g=cv.getContext('2d');g.imageSmoothingEnabled=true;g.drawImage(t,0,0,w,h)
+}
+
+/* the training picture, at the size chosen in the menu */
+function buildTarget(){
+ if(lsrc){
+  const mx=+$('lmax').value||4096,s=Math.min(1,mx/Math.max(lsw,lsh));
+  LW=Math.max(1,Math.round(lsw*s));LH=Math.max(1,Math.round(lsh*s));LN=LW*LH;
+  const c=document.createElement('canvas');c.width=LW;c.height=LH;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff';g.fillRect(0,0,LW,LH);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(lsrc,0,0,LW,LH);
+  tgt=g.getImageData(0,0,LW,LH).data;tcv=c
+ }else{
+  LW=48;LH=60;LN=LW*LH;
+  const bin=atob(TG),c=document.createElement('canvas');c.width=LW;c.height=LH;
+  const g=c.getContext('2d'),im=g.createImageData(LW,LH);
+  for(let p=0;p<LN;p++){for(let k=0;k<3;k++)im.data[p*4+k]=bin.charCodeAt(p*3+k);im.data[p*4+3]=255}
+  g.putImageData(im,0,0);tgt=im.data;tcv=c
+ }
+}
+function updInfo(){
+ let s='Training picture: '+LW+' × '+LH+' px'+(lsrc&&(LW!==lsw||LH!==lsh)?' (scaled down from '+lsw+' × '+lsh+')':'')+'. Brain: '+bD+' neurons wide, '+bK+' detail levels.';
+ if(!lsrc)s+=' This is the built-in sample. Use your own image to train at larger sizes.';
+ else if(LN>262144)s+=' Big pictures take longer: the brain learns broad shapes first and fine detail slowly. Try a longer training time or a larger brain.';
+ $('linfo').textContent=s
+}
+
+/* the two small previews while training */
+function setPrev(m){
+ const s=Math.min(1,m/Math.max(LW,LH));lPW=Math.max(1,Math.round(LW*s));lPH=Math.max(1,Math.round(LH*s));
+ const ir=Math.max(lPW,lPH)<=160?'pixelated':'auto';
+ resizeKeep($('lc'),lPW,lPH);
+ const t=$('lt');t.width=lPW;t.height=lPH;const g=t.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(tcv,0,0,lPW,lPH);
+ t.style.imageRendering=ir;$('lc').style.imageRendering=ir
+}
+function ldraw(){
+ const W=lPW,H=lPH,g=$('lc').getContext('2d'),im=g.createImageData(W,H),d=im.data;
+ for(let y=0;y<H;y++){const ny=(y+0.5)/H*2-1;for(let x=0;x<W;x++){bfwd(LNet,bFR,bAMP,bK,(x+0.5)/W*2-1,ny,fbuf,lh1,lh2,lo);const o=(y*W+x)*4;d[o]=(lo[0]+1)*127.5;d[o+1]=(lo[1]+1)*127.5;d[o+2]=(lo[2]+1)*127.5;d[o+3]=255}}
+ g.putImageData(im,0,0)
+}
+function lshow(){
+ rtk.lc=(rtk.lc||0)+1;
+ if(Math.max(LW,LH)<=128){setPrev(128);ldraw()}
+ else{setPrev(384);renderBrain(LNet,bK,bD,lPW,lPH,null,$('lc'))}
+}
+function lstop(msg,refine){
+ lrun=false;$('ltrain').textContent='Train';
+ $('lstat').textContent=msg||('Stopped after '+lstep+' steps.');
+ if(LNet){if(refine)lshow();else ldraw()}
+}
+function lgo(){if(!lraf&&lrun&&!$('p1').hidden&&$('imode').value==='learn')lraf=requestAnimationFrame(lframe)}
+function lframe(){
+ lraf=0;if(!lrun||$('p1').hidden)return;
+ const t=performance.now();
+ while(performance.now()-t<12)ltr(64);
+ const now=performance.now(),el=(now-lt0)/1000,dur=+$('ldur').value;
+ if(now-lastDraw>drawGap){
+  ldraw();const t2=performance.now();drawGap=Math.max(250,(t2-now)*4);lastDraw=t2;
+  $('lstat').textContent='Training… '+Math.round(el)+'s'+(dur?' of '+dur+'s':'')+', '+lstep+' steps, error '+(lloss/Math.max(1,llossN)).toFixed(3);
+  lloss=0;llossN=0
+ }
+ if(dur&&el>=dur)return lstop('Done after '+lstep+' steps. Press Train to keep going.',true);
+ lgo()
+}
+function lreset(msg){
+ lrun=false;$('ltrain').textContent='Train';rtk.lc=(rtk.lc||0)+1;gen=null;galGen=[];$('gal').textContent='';$('gal').hidden=true;
+ bK=kFor(LW,LH);bD=dFor();bW=LW;bH=LH;setFreq();
+ LNet=makeNet([LF,bD,bD,3],Math.random,2,1.2);
+ LM=zeros(LNet);LV=zeros(LNet);LG=zeros(LNet);lalloc();
+ lstep=0;astep=0;lloss=0;llossN=0;
+ $('lstat').textContent=msg||'The brain is empty. Press Train and watch it learn.';
+ setPrev(128);ldraw();updInfo()
+}
+function newTarget(msg){buildTarget();lreset();if(msg)note(msg)}
+
+$('ltrain').onclick=()=>{
+ if(lrun)return lstop(null,true);
+ rtk.lc=(rtk.lc||0)+1;setPrev(128);
+ lrun=true;lt0=performance.now();lastDraw=0;drawGap=250;$('ltrain').textContent='Stop';lgo()
+};
+$('lreset').onclick=()=>lreset();
+$('lbrain').onchange=()=>{lreset();note('New brain made.')};
+$('lmax').onchange=()=>{
+ if(!lsrc)return note('The built-in sample is only 48 × 60 px. Use your own image to train at larger sizes.');
+ newTarget('Training picture resized.')
+};
+$('lpick').onclick=()=>$('lfile').click();
+async function loadImg(f){
+ try{if(window.createImageBitmap)return await createImageBitmap(f)}catch(e){}
+ return await new Promise((ok,bad)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=bad;im.src=fr.result};fr.onerror=bad;fr.readAsDataURL(f)})
+}
+$('lfile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let im;try{im=await loadImg(f)}catch(x){return note('Could not read that image.')}
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ if(!w||!h)return note('Could not read that image.');
+ if(lrun)lstop(null,false);
+ lsrc=im;lsw=w;lsh=h;newTarget('Your image is the new target.')
+};
+
+/* downloading what the brain learned, at the size of the training picture */
+const DL_LABEL='Download at original size';let dlBusy=false;
+$('ldl').onclick=async()=>{
+ if(dlBusy){rtk.dl=(rtk.dl||0)+1;return}
+ if(lrun)lstop(null,true);
+ dlBusy=true;$('ldl').textContent='Stop';
+ try{
+  const c=document.createElement('canvas');c.id='dl';
+  const ok=await renderBrain(LNet,bK,bD,bW,bH,null,c,p=>{$('lstat').textContent='Rendering '+bW+' × '+bH+' px… '+Math.round(p*100)+'%'});
+  if(ok){
+   $('lstat').textContent='Saving…';
+   const bl=await new Promise(r=>c.toBlob(r,'image/png'));
+   if(bl)await save('trained-brain-'+bW+'x'+bH+'.png',bl);else note('Could not make the image.');
+   $('lstat').textContent='Rendered '+bW+' × '+bH+' px.'
+  }else $('lstat').textContent='Stopped.'
+ }finally{dlBusy=false;$('ldl').textContent=DL_LABEL}
+};
+
+/* saving and loading the trained brain */
+function exportLearned(){save('trained-brain.json',JSON.stringify({type:'learned',W:bW,H:bH,K:bK,D:bD,step:lstep,net:pack(LNet)}))}
+function importLearned(j,net){
+ const K=j.K|0,D=j.D|0;
+ if(!(K>=1&&K<=12&&D>=1&&D<=512)||net.length!==3||net[0].n!==2+4*K||net[0].m!==D||net[1].n!==D||net[1].m!==D||net[2].n!==D||net[2].m!==3)throw 0;
+ if(lrun)lstop(null,false);
+ bK=K;bD=D;bW=Math.max(1,j.W|0)||LW;bH=Math.max(1,j.H|0)||LH;setFreq();
+ LNet=net;LM=zeros(LNet);LV=zeros(LNet);LG=zeros(LNet);lalloc();
+ lstep=j.step|0;astep=0;lloss=0;llossN=0;gen=null;
+ $('lstat').textContent='Imported a brain trained for '+lstep+' steps. Press Train to keep going.';
+ updInfo();
+ const m=$('imode').value;
+ if(m==='trained'){gen=makeVar(0,0);showGen()}else if(m==='learn')lshow();
+ note('Trained brain loaded.')
+}
+$('lx').onclick=exportLearned;
+$('li').onclick=()=>$('imp').click();
+
+/* asking the trained brain for an image: the words only pick a repeatable random variation of what it learned */
+function outDims(){
+ const v=$('iosz').value;if(v==='auto')return[bW,bH];
+ const s=+v/Math.max(bW,bH);return[Math.max(1,Math.round(bW*s)),Math.max(1,Math.round(bH*s))]
+}
+function makeVar(seed,amt){
+ const r=rng((seed^0x9E3779B9)>>>0),net=cloneNet(LNet);
+ if(amt>0)for(const L of net){for(let k=0;k<L.w.length;k++)L.w[k]+=gauss(r)*amt/Math.sqrt(L.n);for(let k=0;k<L.m;k++)L.b[k]+=gauss(r)*amt*0.3}
+ const s=Math.min(1,amt);let xf=null;
+ if(s>0){
+  const th=(r()-0.5)*Math.PI*s,zx=Math.exp((r()-0.5)*1.4*s),zy=zx*Math.exp((r()-0.5)*0.6*s);
+  xf={a:zx*Math.cos(th),b:-zx*Math.sin(th),c:zy*Math.sin(th),d:zy*Math.cos(th),tx:(r()-0.5)*1.2*s,ty:(r()-0.5)*1.2*s}
+ }
+ return{net:net,xf:xf}
+}
+function setImgView(w,h,raw){
+ const c=$('img');
+ if(raw){rtk.img=(rtk.img||0)+1;$('isx').hidden=true;$('istat').textContent='';if(c.width!==w||c.height!==h){c.width=w;c.height=h}}
+ else resizeKeep(c,w,h);
+ c.style.aspectRatio=w+' / '+h;c.style.imageRendering=raw?'':'auto'
+}
+async function showGen(){
+ if(!gen)return;
+ const d=outDims(),W=d[0],H=d[1];
+ setImgView(W,H,false);$('isx').hidden=false;
+ const ok=await renderBrain(gen.net,bK,bD,W,H,gen.xf,$('img'),p=>{$('istat').textContent='Drawing '+W+' × '+H+' px… '+Math.round(p*100)+'%'});
+ if(!ok)return;
+ $('isx').hidden=true;
+ $('istat').textContent=W+' × '+H+' px. '+(lstep?'The brain has trained for '+lstep+' steps.':'This brain has not been trained yet, so it is a random one.')
+}
+function askTrained(){gen=makeVar(seedNum($('ip').value),+$('iwild').value);showGen()}
+function mutTrained(){
+ if(!gen)gen=makeVar(0,0);
+ mutate(gen.net,0.12);
+ if(gen.xf){gen.xf.tx+=(Math.random()-.5)*0.1;gen.xf.ty+=(Math.random()-.5)*0.1}
+ showGen()
+}
+$('iosz').onchange=()=>{if(gen)showGen()};
+
+/* make similar: learn an uploaded (or on-screen) picture quickly, then draw several variations of it */
+function srcFromCanvas(cv){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);return c}
+async function makeGallery(showFirst){
+ if(!LNet)return;
+ const wv=Math.max(0.1,+$('iwild').value),G=$('gal');
+ G.textContent='';galGen=[];
+ const s=Math.min(1,192/Math.max(bW,bH)),tw=Math.max(1,Math.round(bW*s)),th=Math.max(1,Math.round(bH*s)),jobs=[];
+ for(let i=0;i<4;i++){
+  const g=makeVar((Math.random()*4294967296)>>>0,wv),c=document.createElement('canvas');
+  c.id='gal'+i;c.title='Click to see it larger';c.width=tw;c.height=th;
+  c.onclick=()=>{gen=g;showGen()};
+  G.appendChild(c);galGen.push(g);
+  jobs.push(renderBrain(g.net,bK,bD,tw,th,g.xf,c))
+ }
+ G.hidden=$('imode').value!=='trained';
+ if(showFirst){gen=galGen[0];showGen()}
+ await Promise.all(jobs)
+}
+async function makeSimilar(im,w,h){
+ if(simBusy)return;
+ simBusy=true;simStop=false;
+ try{
+  if(lrun)lstop(null,false);
+  rtk.img=(rtk.img||0)+1;
+  const cap=+$('isz').value||256;$('lmax').value=String(cap);
+  lsrc=im;lsw=w;lsh=h;buildTarget();lreset();
+  applyMode('trained',false);
+  setImgView(LW,LH,false);$('img').getContext('2d').drawImage(tcv,0,0);
+  $('isx').textContent='Stop learning';$('isx').hidden=false;
+  const sec=cap<=128?15:cap<=256?30:60,t0=performance.now();
+  while(!simStop){
+   const t=performance.now();
+   while(performance.now()-t<12)ltr(64);
+   const el=(performance.now()-t0)/1000;
+   $('istat').textContent='Learning your picture… '+Math.round(el)+'s of '+sec+'s. Error '+(lloss/Math.max(1,llossN)).toFixed(3);
+   lloss=0;llossN=0;
+   if(el>=sec)break;
+   await new Promise(r=>setTimeout(r,0))
+  }
+  $('isx').hidden=true;
+  $('istat').textContent='Learned it in '+lstep+' steps. Drawing similar pictures…';
+  await makeGallery(true)
+ }finally{simBusy=false;$('isx').textContent='Stop drawing'}
+}
+$('iup').onclick=()=>$('ifile2').click();
+$('ifile2').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let im;try{im=await loadImg(f)}catch(x){return note('Could not read that image.')}
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ if(!w||!h)return note('Could not read that image.');
+ makeSimilar(im,w,h)
+};
+$('ithis').onclick=()=>{
+ const cv=$('img');
+ if(simBusy||!$('isx').hidden)return note('Wait for the picture to finish drawing.');
+ makeSimilar(srcFromCanvas(cv),cv.width,cv.height)
+};
+$('igal').onclick=()=>{if(!simBusy)makeGallery(false)};
+$('isx').onclick=()=>{
+ if(simBusy&&$('isx').textContent==='Stop learning'){simStop=true;return}
+ rtk.img=(rtk.img||0)+1;$('isx').hidden=true;$('istat').textContent='Stopped.'
+};
+
+function applyMode(m,draw){
+ $('imode').value=m;
+ $('rawbox').hidden=m==='learn';$('learnbox').hidden=m!=='learn';$('tctl').hidden=m!=='trained';
+ $('igal').hidden=m!=='trained';$('gal').hidden=m!=='trained'||!galGen.length;
+ $('id').textContent=m==='trained'?'Ask':'Dream';
+ $('ip').placeholder=m==='trained'?'Ask your trained brain for something (it only makes variations of what it learned)':PH_RAW;
+ if(m!=='learn'&&lrun)lstop(null,false);
+ if(!draw)return;
+ if(m==='learn')lshow();
+ else if(m==='trained'){gen=makeVar(0,0);showGen()}
+ else drawImg()
+}
+$('imode').onchange=()=>applyMode($('imode').value,true);
+$('lask').onclick=()=>applyMode('trained',true);
+
+buildTarget();lreset();
+
+dreamImg();
+})();
+</script>
+
+</body></html>
