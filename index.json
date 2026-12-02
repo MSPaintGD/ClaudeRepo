@@ -20,6 +20,10 @@
     {
       "path": "Projects/Web/sites/FontaineGames/",
       "note": "Fontaine Games site (copy of MSPaintGD/FontaineGames, ~1.3GB: fnaf, gems, roms, covers, index.html)"
+    },
+    {
+      "path": "Claude-Files/skills/",
+      "note": "Claude's Apache-2.0 skill folders (public/ and examples/), SKILL.md plus scripts; proprietary ones not copied"
     }
   ]
 }
